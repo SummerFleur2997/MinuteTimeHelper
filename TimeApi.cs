@@ -7,12 +7,12 @@ using StardewValley;
 
 namespace MinuteTimeHelper;
 
-internal class TimeApi : ITimeAPI
+public class TimeApi : ITimeAPI
 {
-    public ulong Time { get; private set; }
-    public List<Action<ulong>> OnLoad { get; } = new();
-    public List<Action<ulong>> OnUpdate { get; } = new();
-    public List<Action<ulong, long>> OnSync { get; } = new();
+    public long Time { get; private set; }
+    public List<Action<long>> OnLoad { get; } = new();
+    public List<Action<long>> OnUpdate { get; } = new();
+    public List<Action<long, long>> OnSync { get; } = new();
 
     public void Load(object sender, SaveLoadedEventArgs e)
     {
@@ -26,7 +26,7 @@ internal class TimeApi : ITimeAPI
 
         var interval = Game1.gameTimeInterval;
         var currentMs = interval / GetMsPerGameMinute();
-        if ((long)Time % 10 >= currentMs) return;
+        if (Time % 10 >= currentMs) return;
 
         Time++;
         OnUpdate.ForEach(action => action(Time));
@@ -35,14 +35,14 @@ internal class TimeApi : ITimeAPI
     public void Sync(object sender, TimeChangedEventArgs e)
     {
         var syncTicks = Parse(Game1.timeOfDay);
-        var delta = (long)syncTicks - (long)Time;
+        var delta = syncTicks - Time;
 
         Time = syncTicks;
         OnUpdate.ForEach(action => action(Time));
         OnSync.ForEach(action => action(syncTicks, delta));
     }
 
-    private static ulong Parse(int time)
+    private static long Parse(int time)
     {
         // 十分钟数
         var timescale = time % 100 / 10;
@@ -54,7 +54,7 @@ internal class TimeApi : ITimeAPI
         var daysTimescale = days * 24 * 6;
 
         // 乘 10 得到分钟数
-        return (ulong)(timescale + hoursTimescale + daysTimescale) * 10L;
+        return (timescale + hoursTimescale + daysTimescale) * 10L;
     }
 
     private static int GetMsPerGameMinute()
